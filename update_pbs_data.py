@@ -33,7 +33,7 @@ from bs4 import BeautifulSoup
 # ─── Configuration ─────────────────────────────────────────────────────────────
 DEFAULT_CSV = Path(r"G:\My Drive\PBS Pricing\full data\combined_df.csv")
 
-PBS_PAGE    = "https://www.pbs.gov.au/info/industry/pricing/ex-manufacturer-price"
+PBS_PAGE    = "https://www.pbs.gov.au/industry/pricing/ex-manufacturer-price"
 BASE_DOMAIN = "https://www.pbs.gov.au"
 HEADERS     = {
     "User-Agent": (

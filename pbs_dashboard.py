@@ -201,6 +201,9 @@ def resolve_data_file() -> Path:
     Falls back to DATA_FILE if the cloud download fails.
     """
     if CLOUD_URL:
+        # Fetch a fresh copy once a day so monthly updates show up.
+        if CACHE_FILE.exists() and time.time() - CACHE_FILE.stat().st_mtime > 86400:
+            CACHE_FILE.unlink()
         if not CACHE_FILE.exists():
             with st.spinner("Downloading dataset from cloud — this may take a few minutes for a large file…"):
                 try:
@@ -237,8 +240,35 @@ def resolve_data_file() -> Path:
     return DATA_FILE
 
 
-@st.cache_data(show_spinner="Loading dataset… (this may take a minute for large files)")
-def load_data() -> pd.DataFrame:
+# Since July 2026 PBS lists each product once per dispensing setting, each with its
+# own DPMQ. The dashboard shows one price per product, so keep the setting that
+# continues the pre-July series (lowest number wins). AEMP is the same in all of them.
+SETTING_ORDER = {
+    "Community Pharmacy": 0, "Community Pharmacy Special Access": 1,
+    "Private Hospital S100": 2, "Public Hospital S100": 3, "Community Access": 4,
+    "Private Hospital": 5, "Private Hospital Special Access": 6, "Public Hospital": 7,
+}
+
+
+def keep_one_setting(df: pd.DataFrame) -> pd.DataFrame:
+    if "dispensing_setting" not in df.columns:
+        return df
+    has = df["dispensing_setting"].notna()
+    new = df[has].copy()
+    new["_rank"] = new["dispensing_setting"].map(SETTING_ORDER).fillna(9)
+    new = new.sort_values("_rank", kind="stable").drop_duplicates(
+        ["price_date", "source", "item_code", "brand_name", "form"])
+    return pd.concat([df[~has], new.drop(columns="_rank")], ignore_index=True).drop(columns="dispensing_setting")
+
+
+def data_version() -> str:
+    """Changes whenever the data file does, so an update is picked up without a reboot."""
+    path = resolve_data_file()
+    return f"{path.stat().st_mtime_ns}-{path.stat().st_size}" if path.exists() else "missing"
+
+
+@st.cache_data(show_spinner="Loading dataset… (this may take a minute for large files)", max_entries=1)
+def load_data(version: str) -> pd.DataFrame:
     path = resolve_data_file()
     if not path.exists():
         st.error(
@@ -262,6 +292,7 @@ def load_data() -> pd.DataFrame:
     # Slim gzip CSV — pre-filtered, much smaller than full CSV
     if path.suffix.lower() == ".gz" or str(path).endswith(".csv.gz"):
         df = pd.read_csv(path, compression="gzip", low_memory=False)
+        df = keep_one_setting(df)
     else:
         enc = detect_encoding(path)
         WANTED = ["price_date", "source", "item_code", "drug_name", "brand_name",
@@ -695,21 +726,24 @@ def main():
     title_col, logo_col = st.columns([6, 1])
     with title_col:
         st.title("💊 PBS Ex-Manufacturer Price Dashboard")
-        st.caption("Pharmaceutical Benefits Scheme — Ex-Manufacturer Pricing Monitor")
+        st.caption("Pharmaceutical Benefits Scheme — Ex-Manufacturer Pricing Monitor. "
+                   "DPMQ from July 2026 is the community pharmacy price where PBS lists one "
+                   "(Section 100 items: the hospital S100 price).")
     with logo_col:
         if LOGO_PATH.exists():
             st.image(str(LOGO_PATH), width=130)
     # ─────────────────────────────────────────────────────────────────────────
 
-    df = load_data()
+    version = data_version()
+    df = load_data(version)
     if df.empty:
         st.stop()
 
     latest_date = get_latest_date(df)
 
     # Build sorted autocomplete list once: "DRUG NAME (Brand1; Brand2)" entries + item codes
-    @st.cache_data
-    def build_search_options(_df):
+    @st.cache_data(max_entries=1)
+    def build_search_options(_df, version):
         # Collect all unique brand names per drug and join with "; "
         # e.g. "Ustekinumab  (Stelara; Steqeyma)"
         def join_brands(s):
@@ -731,7 +765,7 @@ def main():
         item_opts = sorted(_df["item_code"].dropna().unique().tolist())
         return sorted(drug_opts), item_opts
 
-    drug_opts, item_opts = build_search_options(df)
+    drug_opts, item_opts = build_search_options(df, version)
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Latest Data", latest_date.strftime("%b %Y"))
@@ -1024,48 +1058,16 @@ def main():
             months_behind = sum(1 for _ in month_range(next_expected, today_month))
             st.warning(
                 f"⚠️ Dataset may be up to **{months_behind} month(s)** behind. "
-                "Run the update script below to fetch the latest data."
+                "The automatic update may be waiting on PBS, or may have stopped: see the link below."
             )
 
         st.divider()
-        st.subheader("How to update")
-
         st.markdown(
-            "Run `update_pbs_data.py` from the command line. "
-            "It will automatically download any missing months from the PBS website "
-            "and append them to your CSV.\n\n"
-            "**In PowerShell / Command Prompt:**"
+            "This dataset updates itself. GitHub checks pbs.gov.au every day "
+            "and adds each new month after checking it. To run it now: the "
+            "[pbs-pricing repo](https://github.com/bagresta/pbs-pricing/actions) → "
+            "*Update PBS pricing* → *Run workflow*."
         )
-        csv_display = str(DATA_FILE).replace("\\", "/")
-        st.code(f'python update_pbs_data.py', language="bash")
-        st.markdown("Or, to re-download from a specific month:")
-        st.code(f'python update_pbs_data.py --from 2026-03', language="bash")
-        st.markdown(
-            "After the script finishes, **reload this page** (press F5) to see the updated data."
-        )
-
-        st.divider()
-        st.subheader("Cloud storage — how to set up")
-        st.markdown("""
-**Your file is already in OneDrive** — it syncs automatically whenever `update_pbs_data.py` saves changes.
-
-To load from a direct cloud URL instead of a local path (useful if running this dashboard on another machine):
-
-1. **OneDrive** — right-click the file → *Share* → *Copy link*, then add `?download=1` to the end.
-   Example: `https://onedrive.live.com/download?cid=XXX&resid=YYY&authkey=ZZZ`
-
-2. **Google Drive** — share the file publicly, then use:
-   `https://drive.google.com/uc?export=download&id=FILE_ID`
-   *(For files >100 MB, Google adds a virus-scan warning — use a direct share link instead.)*
-
-3. **Dropbox** — change `?dl=0` → `?dl=1` at the end of the share link.
-
-Once you have the URL, open `pbs_dashboard.py` and set:
-```python
-CLOUD_URL = "https://your-direct-download-url-here"
-```
-The app will download and cache the file on first load, then reload from cache on subsequent runs.
-        """)
 
         st.divider()
         st.subheader("Dataset File Info")

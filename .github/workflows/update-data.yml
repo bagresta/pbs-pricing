@@ -1,0 +1,58 @@
+name: Update PBS pricing
+
+on:
+  schedule:
+    - cron: "20 20 * * *"      # every day, about 6:20-7:20 am in Sydney
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "Re-download from this month on (YYYY-MM). Leave empty for a normal update."
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: update-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "pandas>=2.2" requests beautifulsoup4 openpyxl
+
+      - name: Update and check the data
+        env:
+          FROM: ${{ inputs.from }}
+        run: |
+          set -o pipefail
+          python cloud_update.py ${FROM:+--from "$FROM"} 2>&1 | tee update.log
+
+      - name: Commit if anything changed
+        run: |
+          git add combined_df_slim.csv.gz
+          if [ -f data_status.json ]; then git add data_status.json; fi
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          MONTH=$(python -c "import json;print(json.load(open('data_status.json'))['latest_month'][:7])")
+          git commit -m "Update data to $MONTH (automatic)"
+          git pull --rebase
+          git push
+
+      - name: Open an issue if the update failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="PBS pricing update failed"
+          { echo "Run: $RUN_URL"; echo; echo '```'; tail -n 30 update.log 2>/dev/null || true; echo '```'; } > body.md
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -z "$OPEN" ]; then gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file body.md; fi
