@@ -1,7 +1,7 @@
 {
   "latest_month": "2027-01-01",
-  "rows": 2339287,
-  "months": 238,
+  "rows": 2432806,
+  "months": 282,
   "items_in_latest_month": 7060,
   "rows_by_recent_month": {
     "2026-08-01": 40771,
@@ -11,9 +11,9 @@
     "2026-12-01": 42336,
     "2027-01-01": 42381
   },
-  "file_mb": 9.4,
-  "data_changed_at": "2027-01-01T01:25:30+00:00",
+  "file_mb": 10.6,
+  "data_changed_at": "2027-01-01T03:34:00+00:00",
   "last_change": [
-    "2027-01-01: added, 42,381 rows, 7,060 items"
+    "added 93,519 historical rows: 44 printed PBS/RPBS schedules, 1960-11-01 to 2003-08-01"
   ]
 }
