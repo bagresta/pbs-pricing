@@ -18,7 +18,7 @@ master CSV on Google Drive. Don't push their output: the master holds November a
 `cloud_update.py` still uses the download functions in `update_pbs_data.py`, so keep that file.
 
 **Historical schedules (1960–2003).** Rows with `source = historical_schedule` come from the digitised printed
-schedules: one snapshot a year (44 dates from November 1960 to August 2003; nothing between August 2003 and April 2007),
+schedules: one snapshot a year to 2002, then August and November 2003 (45 dates from November 1960 to November 2003; nothing between November 2003 and April 2007),
 PBS and, from 1995, the Repatriation schedule (`scheme` = PBS or RPBS; the column is blank for the monthly data).
 `dpmq_dpma` is the printed dispensed price (pre-1966 £sd converted at $2 = £1, no inflation adjustment).
 AEMP was not printed: from 1972 it is back-calculated from the DPMQ with the pharmacy mark-up and dispensing fee
