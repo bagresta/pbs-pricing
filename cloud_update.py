@@ -30,7 +30,7 @@ SLIM = HERE / "combined_df_slim.csv.gz"
 STATUS = HERE / "data_status.json"
 
 COLS = ["price_date", "item_code", "drug_name", "brand_name", "form", "formulary",
-        "aemp", "dpmq_dpma", "atc", "source", "aemp_source", "dispensing_setting"]
+        "aemp", "dpmq_dpma", "atc", "source", "aemp_source", "dispensing_setting", "scheme"]
 SPLIT_DATE = "2013-08-01"            # before this PBS published one combined file
 FIRST_SETTING_MONTH = "2026-07-01"   # PBS files list one row per dispensing setting from here
 
