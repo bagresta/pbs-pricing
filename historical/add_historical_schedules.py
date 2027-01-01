@@ -3,7 +3,7 @@ Add the printed PBS and RPBS schedules of 1960-2003 to combined_df_slim.csv.gz.
 
     python historical/add_historical_schedules.py "PBS and RPBS Schedules 1951-2003 - combined long format.xlsx"
 
-Source: the digitised schedules (one snapshot a year, usually November or December; August and November in 2003). Every priced
+Source: the digitised schedules (one snapshot a year, usually November or December; August and November 2003 and February 2004). Every priced
 line becomes one row per brand, with source = "historical_schedule" and scheme = PBS or RPBS.
 Re-running replaces the earlier historical rows, so it is safe to run twice.
 
@@ -97,7 +97,12 @@ def is_caps(s):
 
 def title(s):
     s = re.sub(r"\s+", " ", str(s)).strip()
-    return s.title() if s else s
+    if not s:
+        return s
+    t = s.title()
+    # str.title() capitalises after digits and apostrophes: Alfa-2A -> Alfa-2a, Chemist'S -> Chemist's
+    t = re.sub(r"(?<=\d)([A-Z])\b", lambda m: m.group(1).lower(), t)
+    return re.sub(r"'([A-Z])\b", lambda m: "'" + m.group(1).lower(), t)
 
 
 def sentence(s):
