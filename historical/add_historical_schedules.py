@@ -3,7 +3,7 @@ Add the printed PBS and RPBS schedules of 1960-2003 to combined_df_slim.csv.gz.
 
     python historical/add_historical_schedules.py "PBS and RPBS Schedules 1951-2003 - combined long format.xlsx"
 
-Source: the digitised schedules (one snapshot a year, usually November or December; then each edition from August 2003 to December 2005). Every priced
+Source: the digitised schedules (one snapshot a year, usually November or December; then each edition from August 2003 to December 2006). Every priced
 line becomes one row per brand, with source = "historical_schedule" and scheme = PBS or RPBS.
 Re-running replaces the earlier historical rows, so it is safe to run twice.
 
@@ -12,7 +12,8 @@ Re-running replaces the earlier historical rows, so it is safe to run twice.
 - aemp: not printed in these schedules. From December 1972 on it is back-calculated from the DPMQ
   with the pharmacy mark-up and dispensing fee in force at the schedule date (Pharmacy Guild Digest,
   "Structure of Pharmacists' Remuneration - PBS") and a 10% wholesale margin (AEMP = 90% of the
-  price to pharmacist, as before July 2006). aemp_source = "backcalculated_dpmq". Before 1972
+  price to pharmacist) until June 2006; from July 2006 (Fourth Agreement) the wholesale mark-up of
+  7.52% of the AEMP ($69.94 flat above $930.06) and the $40 cap on the pharmacy mark-up above $1,000. aemp_source = "backcalculated_dpmq". Before 1972
   the remuneration also included container fees, so no AEMP is given ("not_printed").
 - item_code: the printed Code No. (check letter added to the 4-digit codes used before 1973).
   For editions printed without codes (1960-63, December 1967 and December 1972) the code is taken
@@ -38,6 +39,8 @@ CK = "BCDEFGHJKLMNPQRTWXY"
 # Ready-prepared (RP) and extemporaneous (EP) fees with the mark-up regime, from the date they applied.
 # 33 = 33 1/3% on price to pharmacist; 25 = 25%; T1 = 10% under $180, $18 to $360, 5% above;
 # T2 = 10% under $180, $18 to $450, 4% above.
+# T3 (Fourth Agreement, 1 July 2006) = T2 with the pharmacy mark-up capped at $40 above $1,000, and a wholesale
+# mark-up of 7.52% of the AEMP (flat $69.94 above a $930.06 AEMP) in place of the 10% wholesale margin.
 FEES = [("1972-01-01",.39,.64,"33"),("1972-05-01",.42,.64,"33"),("1972-10-01",.44,.64,"33"),("1972-12-01",.45,.64,"33"),
  ("1973-01-01",.50,.72,"33"),("1973-07-01",.61,.83,"33"),("1974-01-01",.68,.90,"33"),("1974-07-01",.84,1.06,"33"),
  ("1975-07-01",.90,1.12,"33"),("1976-07-01",1.02,1.24,"33"),("1977-01-01",1.07,1.29,"33"),("1977-07-01",1.21,1.43,"33"),
@@ -51,7 +54,7 @@ FEES = [("1972-01-01",.39,.64,"33"),("1972-05-01",.42,.64,"33"),("1972-10-01",.4
  ("1999-07-01",4.39,6.27,"T1"),("2000-07-01",4.40,6.28,"T2"),("2001-02-01",4.50,6.38,"T2"),("2001-07-01",4.53,6.44,"T2"),
  ("2001-10-01",4.68,6.59,"T2"),("2002-02-01",4.58,6.49,"T2"),("2002-07-01",4.62,6.56,"T2"),
  ("2003-07-01",4.66,6.63,"T2"),("2004-07-01",4.70,6.70,"T2"),
- ("2005-07-01",4.75,6.78,"T2")]
+ ("2005-07-01",4.75,6.78,"T2"),("2006-04-01",4.94,6.97,"T2"),("2006-07-01",5.15,7.19,"T3")]
 # The December 1990 pharmacists' book already prints the January 1991 fee structure (its bound-in letter says so).
 REGIME_DATE = {"1990-12-01": "1991-01-01"}
 
@@ -77,6 +80,10 @@ def backcalc_aemp(dp, d, extemp):
     else:
         hi, top = (360, 1.05) if g == "T1" else (450, 1.04)
         ptp = x / 1.1 if x < 198 else (x - 18 if x <= hi + 18 else x / top)
+        if g == "T3" and x > 1040:
+            ptp = x - 40
+    if g == "T3":
+        return round(ptp / 1.0752, 2) if ptp <= 1000 else round(ptp - 69.94, 2)
     return round(ptp * 0.9, 2)
 
 

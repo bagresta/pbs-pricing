@@ -1,6 +1,6 @@
 # pbs-pricing
 
-PBS ex-manufacturer prices by month since April 2007, the printed schedules of 1960 to 2005, and the Streamlit dashboard that shows them.
+PBS ex-manufacturer prices by month since April 2007, the printed schedules of 1960 to 2006, and the Streamlit dashboard that shows them.
 
 - `combined_df_slim.csv.gz`: the data. `data_status.json`: the latest month and row counts.
 - `cloud_update.py`: adds new months from pbs.gov.au. GitHub runs it every day
@@ -17,12 +17,12 @@ product, chosen by `SETTING_ORDER` in `pbs_dashboard.py`.
 master CSV on Google Drive. Don't push their output: the master holds November and December 2026 twice.
 `cloud_update.py` still uses the download functions in `update_pbs_data.py`, so keep that file.
 
-**Historical schedules (1960–2005).** Rows with `source = historical_schedule` come from the digitised printed
-schedules: one snapshot a year to 2002, then each edition from August 2003 to December 2005 (52 dates from November 1960 to December 2005; nothing between December 2005 and April 2007),
+**Historical schedules (1960–2006).** Rows with `source = historical_schedule` come from the digitised printed
+schedules: one snapshot a year to 2002, then each edition from August 2003 to December 2006 (55 dates from November 1960 to December 2006; nothing between December 2006 and April 2007),
 PBS and, from 1995, the Repatriation schedule (`scheme` = PBS or RPBS; the column is blank for the monthly data).
 `dpmq_dpma` is the printed dispensed price (pre-1966 £sd converted at $2 = £1, no inflation adjustment).
 AEMP was not printed: from 1972 it is back-calculated from the DPMQ with the pharmacy mark-up and dispensing fee
-of the day and a 10% wholesale margin (`aemp_source = backcalculated_dpmq`); before 1972 it is left blank
+of the day and a 10% wholesale margin (from July 2006, the 7.52% wholesale mark-up and the $40 cap on the pharmacy mark-up above $1,000) (`aemp_source = backcalculated_dpmq`); before 1972 it is left blank
 (`not_printed`). Before 1970 the price lines are per manufacturer, so `brand_name` holds the manufacturers.
 PBS reused some item codes, so history joins a current item only where code and drug match; old drug names
 follow the current name (Frusemide → Furosemide). Rebuild with
