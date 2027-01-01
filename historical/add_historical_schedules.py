@@ -3,7 +3,7 @@ Add the printed PBS and RPBS schedules of 1960-2003 to combined_df_slim.csv.gz.
 
     python historical/add_historical_schedules.py "PBS and RPBS Schedules 1951-2003 - combined long format.xlsx"
 
-Source: the digitised schedules (one snapshot a year, usually November or December; then quarterly from August 2003 to May 2004). Every priced
+Source: the digitised schedules (one snapshot a year, usually November or December; then August 2003 to December 2004). Every priced
 line becomes one row per brand, with source = "historical_schedule" and scheme = PBS or RPBS.
 Re-running replaces the earlier historical rows, so it is safe to run twice.
 
@@ -50,7 +50,7 @@ FEES = [("1972-01-01",.39,.64,"33"),("1972-05-01",.42,.64,"33"),("1972-10-01",.4
  ("1995-01-01",4.06,5.89,"T1"),("1995-07-01",4.27,6.10,"T1"),("1996-07-01",4.29,6.13,"T1"),("1997-07-01",4.34,6.20,"T1"),
  ("1999-07-01",4.39,6.27,"T1"),("2000-07-01",4.40,6.28,"T2"),("2001-02-01",4.50,6.38,"T2"),("2001-07-01",4.53,6.44,"T2"),
  ("2001-10-01",4.68,6.59,"T2"),("2002-02-01",4.58,6.49,"T2"),("2002-07-01",4.62,6.56,"T2"),
- ("2003-07-01",4.66,6.63,"T2")]
+ ("2003-07-01",4.66,6.63,"T2"),("2004-07-01",4.70,6.70,"T2")]
 # The December 1990 pharmacists' book already prints the January 1991 fee structure (its bound-in letter says so).
 REGIME_DATE = {"1990-12-01": "1991-01-01"}
 
